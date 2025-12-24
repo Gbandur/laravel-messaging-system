@@ -1,0 +1,70 @@
+services:
+    app:
+        build: .
+        container_name: insider-messaging-app
+        working_dir: /var/www
+        volumes:
+            - ./:/var/www
+        networks:
+            - insider-network
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    nginx:
+        image: nginx:alpine
+        container_name: insider-messaging-nginx
+        ports:
+            - "8080:80"
+        volumes:
+            - ./:/var/www
+            - ./docker/nginx/conf.d:/etc/nginx/conf.d
+        networks:
+            - insider-network
+        depends_on:
+            - app
+
+    mysql:
+        image: mariadb:11.2
+        container_name: insider-messaging-mysql
+        environment:
+            MYSQL_ROOT_PASSWORD: secret
+            MYSQL_DATABASE: insider_messaging
+        volumes:
+            - mysql-data:/var/lib/mysql
+        ports:
+            - "3306:3306"
+        networks:
+            - insider-network
+        healthcheck:
+            test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    redis:
+        image: redis:alpine
+        container_name: insider-messaging-redis
+        ports:
+            - "6379:6379"
+        networks:
+            - insider-network
+
+    queue-worker:
+        build: .
+        container_name: insider-messaging-queue
+        working_dir: /var/www
+        command: php artisan queue:work redis --queue=messages --sleep=2.5 --tries=3 --verbose
+        volumes:
+            - ./:/var/www
+        networks:
+            - insider-network
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+networks:
+    insider-network:
+
+volumes:
+    mysql-data:
