@@ -15,23 +15,32 @@ Bulk messaging system with distributed rate limiting and queue-based processing.
 ### Installation
 ```bash
 # Clone repository
-git clone <repo-url>
-cd insider-messaging-system
+git clone https://github.com/Gbandur/laravel-messaging-system.git
+cd laravel-messaging-system
 
-# Start containers
-docker compose up -d
+# Copy environment file
+cp .env.example .env
+
+# Start containers (without queue worker first)
+docker compose up -d app mysql redis nginx
+
+# Wait for MySQL to be healthy (30 seconds)
+sleep 30
 
 # Install dependencies
 docker compose exec app composer install
 
-# Generate app key
+# Generate application key
 docker compose exec app php artisan key:generate
 
 # Run migrations
 docker compose exec app php artisan migrate
 
-# (Optional) Seed test data
-docker compose exec app php artisan db:seed --class=MessageSeeder
+# Now start queue worker
+docker compose up -d queue-worker
+
+# Verify all containers are running
+docker compose ps
 ```
 
 ### Configuration

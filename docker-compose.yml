@@ -54,7 +54,7 @@ services:
         build: .
         container_name: insider-messaging-queue
         working_dir: /var/www
-        command: php artisan queue:work redis --queue=messages --sleep=2.5 --tries=3 --verbose
+        command: sh -c "while [ ! -f vendor/autoload.php ]; do echo 'Waiting for vendor...'; sleep 2; done && php artisan queue:work redis --queue=messages --sleep=2.5 --tries=3 --verbose"
         volumes:
             - ./:/var/www
         networks:
@@ -62,6 +62,8 @@ services:
         depends_on:
             mysql:
                 condition: service_healthy
+            app:
+                condition: service_started
 
 networks:
     insider-network:
